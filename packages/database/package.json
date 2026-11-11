@@ -10,6 +10,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
     "db:test-connection": "tsx src/test-connection.ts"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@types/pg": "^8.15.0",
     "drizzle-kit": "^0.31.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "vitest": "^4.0.6"
   }
 }

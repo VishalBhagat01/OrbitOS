@@ -105,5 +105,7 @@ export const companyMemberships = pgTable(
   (table) => [
     uniqueIndex("company_membership_unique_idx")
       .on(table.tenantId, table.companyId, table.userId),
+    uniqueIndex("company_memberships_tenant_id_id_idx")
+      .on(table.tenantId, table.id),
   ]
 );

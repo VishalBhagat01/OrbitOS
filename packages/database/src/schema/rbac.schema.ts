@@ -70,6 +70,12 @@ export const rolePermissions = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
 
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, {
+        onDelete: "cascade",
+      }),
+
     roleId: uuid("role_id")
       .notNull()
       .references(() => roles.id, {
@@ -84,7 +90,9 @@ export const rolePermissions = pgTable(
   },
   (table) => [
     uniqueIndex("role_permission_unique_idx")
-      .on(table.roleId, table.permissionId),
+      .on(table.tenantId, table.roleId, table.permissionId),
+    uniqueIndex("role_permissions_tenant_id_id_idx")
+      .on(table.tenantId, table.id),
   ]
 );
 

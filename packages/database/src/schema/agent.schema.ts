@@ -31,7 +31,9 @@ export const agents = pgTable(
 
     tenantId: uuid("tenant_id")
       .notNull()
-      .references(() => tenants.id),
+      .references(() => tenants.id, {
+        onDelete: "restrict",
+      }),
 
     name: varchar("name", { length: 150 })
       .notNull(),
@@ -71,6 +73,12 @@ export const agentVersions = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
 
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, {
+        onDelete: "cascade",
+      }),
+
     agentId: uuid("agent_id")
       .notNull()
       .references(() => agents.id, {
@@ -99,7 +107,10 @@ export const agentVersions = pgTable(
   },
   (table) => [
     uniqueIndex("agent_version_unique_idx")
-      .on(table.agentId, table.version),
+      .on(table.tenantId, table.agentId, table.version),
+
+    uniqueIndex("agent_versions_tenant_id_id_idx")
+      .on(table.tenantId, table.id),
   ]
 );
 
@@ -108,6 +119,12 @@ export const agentCapabilities = pgTable(
   "agent_capabilities",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, {
+        onDelete: "cascade",
+      }),
 
     agentId: uuid("agent_id")
       .notNull()
@@ -127,7 +144,10 @@ export const agentCapabilities = pgTable(
   },
   (table) => [
     uniqueIndex("agent_capability_unique_idx")
-      .on(table.agentId, table.capability),
+      .on(table.tenantId, table.agentId, table.capability),
+
+    uniqueIndex("agent_capabilities_tenant_id_id_idx")
+      .on(table.tenantId, table.id),
   ]
 );
 
@@ -136,6 +156,12 @@ export const agentToolPermissions = pgTable(
   "agent_tool_permissions",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, {
+        onDelete: "cascade",
+      }),
 
     agentId: uuid("agent_id")
       .notNull()
@@ -161,6 +187,9 @@ export const agentToolPermissions = pgTable(
   },
   (table) => [
     uniqueIndex("agent_tool_permission_unique_idx")
-      .on(table.agentId, table.toolKey),
+      .on(table.tenantId, table.agentId, table.toolKey),
+
+    uniqueIndex("agent_tool_permissions_tenant_id_id_idx")
+      .on(table.tenantId, table.id),
   ]
 );

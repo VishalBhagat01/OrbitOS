@@ -23,6 +23,7 @@ CREATE TYPE public.user_status AS ENUM ('active', 'inactive', 'suspended');
 CREATE TYPE public.membership_status AS ENUM ('invited', 'active', 'suspended');
 CREATE TYPE public.role_scope AS ENUM ('tenant', 'company');
 CREATE TYPE public.agent_status AS ENUM ('draft', 'enabled', 'disabled', 'deprecated');
+CREATE TYPE public.refresh_token_status AS ENUM ('active', 'revoked', 'replaced');
 
 -- ---------------------------------------------------------------------------
 -- CORE IDENTITY AND TENANCY
@@ -51,6 +52,61 @@ CREATE TABLE public.users (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT users_email_unique UNIQUE (email)
+);
+
+CREATE TABLE public.refresh_tokens (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL,
+    token_hash varchar(255) NOT NULL,
+    family_id uuid NOT NULL,
+    status public.refresh_token_status NOT NULL DEFAULT 'active',
+    device_info varchar(255),
+    ip_address varchar(45),
+    expires_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    replaced_at timestamptz,
+    CONSTRAINT refresh_tokens_user_fk
+        FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE,
+    CONSTRAINT refresh_tokens_token_hash_unique UNIQUE (token_hash)
+);
+
+CREATE TABLE public.user_mfa (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL,
+    secret_encrypted text NOT NULL,
+    iv varchar(64) NOT NULL,
+    tag varchar(64) NOT NULL,
+    is_verified boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT user_mfa_user_fk
+        FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE,
+    CONSTRAINT user_mfa_user_unique UNIQUE (user_id)
+);
+
+CREATE TABLE public.mfa_backup_codes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL,
+    code_hash varchar(255) NOT NULL,
+    is_used boolean NOT NULL DEFAULT false,
+    used_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT mfa_backup_codes_user_fk
+        FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.user_sessions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL,
+    session_token_hash varchar(255) NOT NULL,
+    ip_address varchar(45),
+    user_agent varchar(255),
+    expires_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    revoked_at timestamptz,
+    CONSTRAINT user_sessions_user_fk
+        FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE,
+    CONSTRAINT user_sessions_token_hash_unique UNIQUE (session_token_hash)
 );
 
 CREATE TABLE public.tenant_memberships (
@@ -313,6 +369,10 @@ CREATE INDEX agents_tenant_idx ON public.agents(tenant_id);
 CREATE INDEX agent_versions_agent_idx ON public.agent_versions(tenant_id, agent_id);
 CREATE INDEX agent_capabilities_agent_idx ON public.agent_capabilities(tenant_id, agent_id);
 CREATE INDEX agent_tool_permissions_agent_idx ON public.agent_tool_permissions(tenant_id, agent_id);
+CREATE INDEX refresh_tokens_user_family_idx ON public.refresh_tokens(user_id, family_id);
+CREATE INDEX refresh_tokens_user_status_idx ON public.refresh_tokens(user_id, status);
+CREATE INDEX mfa_backup_codes_user_used_idx ON public.mfa_backup_codes(user_id, is_used);
+CREATE INDEX user_sessions_user_idx ON public.user_sessions(user_id);
 
 -- ---------------------------------------------------------------------------
 -- ROW LEVEL SECURITY
